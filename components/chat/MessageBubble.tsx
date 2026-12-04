@@ -13,7 +13,7 @@ import {
 import { DEFAULT_BRANCH } from "@/lib/defaults";
 import type { Message, PdfAttachment } from "@/lib/chat-types";
 import { roleLabel, timeLabel } from "@/lib/chat-conversation";
-import { formatTokenUsage, telemetryTitle } from "@/lib/chat-telemetry";
+import { formatTokenUsage, formatUsageCost, telemetryTitle } from "@/lib/chat-telemetry";
 import { githubBlobUrl } from "@/lib/sources";
 import MarkdownMessage from "@/components/chat/MarkdownMessage";
 import AgentTrace from "@/components/chat/AgentTrace";
@@ -89,8 +89,11 @@ function MessageBubble({
     !message.activityLog?.length &&
     !["Thinking...", "Thinking…"].includes(message.activity);
   const tokenUsageLabel = formatTokenUsage(message.usage);
+  const costLabel = formatUsageCost(message.cost);
+  const usageLabel = [tokenUsageLabel, costLabel].filter(Boolean).join(" · ");
   const tokenUsageTitle = telemetryTitle({
     usage: message.usage,
+    cost: message.cost,
     requestId: message.requestId,
     runId: message.runId,
     modelId: message.modelId,
@@ -250,8 +253,8 @@ function MessageBubble({
                 </>
               ) : null}
               <span className="ml-auto inline-flex min-h-7 items-center gap-2 whitespace-nowrap pl-2 text-[11px] font-normal text-muted-foreground/75">
-                {!message.error && tokenUsageLabel ? (
-                  <span title={tokenUsageTitle || undefined}>{tokenUsageLabel}</span>
+                {usageLabel ? (
+                  <span title={tokenUsageTitle || undefined}>{usageLabel}</span>
                 ) : null}
                 <time dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString()}>
                   {timeLabel(message.createdAt)}

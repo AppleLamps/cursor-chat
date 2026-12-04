@@ -1,5 +1,12 @@
 # Implement workflow validation
 
+The app now depends on `@cursor/sdk` 1.5.4. Cloud runs pass catalog `maxMode`
+when a variant requires it, read billed cost with `Agent.getUsage`, stream
+`shell-tool-call-delta` command output, and steer an in-flight run with
+`run.steer`. Production dependencies are Next.js 16.5.0, Zod 4.6.7, and
+source-map-js 1.3.0 so `npm audit --omit=dev --audit-level=high` is clean.
+The notes below are the earlier validation against 1.0.35.
+
 Base: `1325dc5808377f46e268bdfb0523bc5a88b52212`, confirmed against remote main
 before committing. The workspace initially had no checkout or local changes.
 The compact transcript/composer and prior Stop/history repairs remain in place.

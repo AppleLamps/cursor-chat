@@ -3,8 +3,8 @@ import {
   taskActivityLabel,
   toolActivityLabel
 } from "@/lib/sse";
-import { normalizeTokenUsage } from "@/lib/chat-telemetry";
-import type { ChatTokenUsage } from "@/lib/chat-types";
+import { normalizeTokenUsage, normalizeUsageCost } from "@/lib/chat-telemetry";
+import type { ChatTokenUsage, ChatUsageCost } from "@/lib/chat-types";
 import type { ImplementationOutcome } from "@/lib/implementation";
 
 export type ChatStreamDone = {
@@ -17,6 +17,7 @@ export type ChatStreamDone = {
   prUrl?: string;
   requestId?: string;
   usage?: ChatTokenUsage;
+  cost?: ChatUsageCost;
   durationMs?: number;
   modelId?: string;
 };
@@ -27,6 +28,8 @@ export class ChatStreamError extends Error {
   readonly code?: string;
   readonly status?: number;
   readonly retryable?: boolean;
+  readonly usage?: ChatTokenUsage;
+  readonly cost?: ChatUsageCost;
 
   constructor(
     message: string,
@@ -36,6 +39,8 @@ export class ChatStreamError extends Error {
       code?: string;
       status?: number;
       retryable?: boolean;
+      usage?: ChatTokenUsage;
+      cost?: ChatUsageCost;
     } = {}
   ) {
     super(message);
@@ -45,6 +50,8 @@ export class ChatStreamError extends Error {
     this.code = metadata.code;
     this.status = metadata.status;
     this.retryable = metadata.retryable;
+    this.usage = metadata.usage;
+    this.cost = metadata.cost;
   }
 }
 
@@ -69,6 +76,7 @@ export type ChatStreamHandlers = {
   onText?: (delta: string) => void;
   onThinking?: (payload: { delta?: string; text?: string }) => void;
   onActivity?: (activity: string) => void;
+  onShell?: (payload: { callId: string; text: string }) => void;
   onSource?: (path: string) => void;
   onImplementation?: (outcome: ImplementationOutcome) => void;
   onDone?: (payload: ChatStreamDone) => void;
@@ -203,6 +211,14 @@ export async function consumeChatStream(
             }
             break;
           }
+          case "shell": {
+            const callId = data.callId;
+            const text = data.text;
+            if (typeof callId === "string" && typeof text === "string" && text) {
+              handlers.onShell?.({ callId, text });
+            }
+            break;
+          }
           case "task": {
             handlers.onActivity?.(
               taskActivityLabel(
@@ -249,6 +265,7 @@ export async function consumeChatStream(
                 requestId:
                   typeof data.requestId === "string" ? data.requestId : undefined,
                 usage: normalizeTokenUsage(data.usage),
+                cost: normalizeUsageCost(data.cost),
                 durationMs:
                   typeof data.durationMs === "number" ? data.durationMs : undefined,
                 modelId: typeof data.model === "string" ? data.model : undefined
@@ -267,7 +284,9 @@ export async function consumeChatStream(
                 code: typeof data.code === "string" ? data.code : undefined,
                 status: typeof data.status === "number" ? data.status : undefined,
                 retryable:
-                  typeof data.retryable === "boolean" ? data.retryable : undefined
+                  typeof data.retryable === "boolean" ? data.retryable : undefined,
+                usage: normalizeTokenUsage(data.usage),
+                cost: normalizeUsageCost(data.cost)
               }
             );
           }

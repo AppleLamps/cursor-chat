@@ -69,6 +69,11 @@ export default function ChatApp({
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingSteerRef = useRef<
+    | { kind: "followup"; text: string }
+    | { kind: "queued"; text: string; runId: string }
+    | null
+  >(null);
   const setChatErrorRef = useRef<(message: string | null) => void>(() => undefined);
   const setComposerNoteRef = useRef<(message: string | null) => void>(
     () => undefined
@@ -168,10 +173,27 @@ export default function ChatApp({
     );
   }, [sidebarOpen, conversations.hasHydrated]);
 
+  const { isSending: chatIsSending, sendMessage: sendChatMessage } = chat;
+  useEffect(() => {
+    if (chatIsSending || !pendingSteerRef.current) return;
+    const pending = pendingSteerRef.current;
+    pendingSteerRef.current = null;
+    if (pending.kind === "queued") {
+      void sendChatMessage(pending.text, false, undefined, undefined, {
+        runId: pending.runId,
+        attachOnly: true,
+        turnId: `steer-${crypto.randomUUID()}`
+      });
+      return;
+    }
+    void sendChatMessage(pending.text);
+  }, [chatIsSending, sendChatMessage]);
+
   function activateConversation(conversation: Conversation) {
     conversations.activateConversation(conversation);
     setInput("");
     attachments.clearPendingAttachments();
+    pendingSteerRef.current = null;
     chat.setError(null);
     chat.setComposerNote(null);
     inputRef.current?.focus();
@@ -379,14 +401,55 @@ export default function ChatApp({
     setMobileSidebarOpen(false);
   }
 
+  async function steerDraft() {
+    const text = input.trim();
+    if (
+      !text ||
+      attachments.pendingImages.length > 0 ||
+      attachments.pendingPdfs.length > 0
+    ) {
+      chat.setComposerNote("Wait until this run finishes to send images.");
+      return;
+    }
+    const result = await chat.steerMessage(text);
+    if (!result.ok) {
+      chat.setError(result.message);
+      return;
+    }
+    setInput("");
+    if (result.outcome === "delivered") {
+      chat.setComposerNote("Sent to the running agent.");
+      return;
+    }
+    if (result.outcome === "queued" && result.runId) {
+      pendingSteerRef.current = { kind: "queued", text, runId: result.runId };
+      chat.setComposerNote("Queued for the next step.");
+      return;
+    }
+    if (result.outcome === "queued") {
+      chat.setComposerNote("Cursor queued that for the next step.");
+      return;
+    }
+    pendingSteerRef.current = { kind: "followup", text };
+    chat.setComposerNote("That will send when this run finishes.");
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (chat.isSending) {
+      void steerDraft();
+      return;
+    }
     void chat.sendMessage(input);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (shouldSendOnEnter(event, isCoarsePointer())) {
       event.preventDefault();
+      if (chat.isSending) {
+        void steerDraft();
+        return;
+      }
       void chat.sendMessage(input);
     }
   }
@@ -469,17 +532,29 @@ export default function ChatApp({
         onKeyDown={handleKeyDown}
         canSend={canSend}
         isSending={chat.isSending}
+        canSteer={
+          chat.steerReady &&
+          chat.canStop &&
+          input.trim().length > 0 &&
+          attachments.pendingImages.length === 0 &&
+          attachments.pendingPdfs.length === 0
+        }
         canStop={chat.canStop}
-        onStop={chat.stopGenerating}
+        onStop={() => {
+          pendingSteerRef.current = null;
+          chat.stopGenerating();
+        }}
         isReadingFiles={attachments.isReadingFiles}
         isListening={voice.isListening}
         note={resolvedComposerNote}
         placeholder={
-          isImplementMode(conversations.activeAgentMode)
-            ? "Describe the change you want"
-            : isPlanMode(conversations.activeAgentMode)
-              ? "Describe what you want planned"
-              : "Ask about this repository"
+          chat.isSending
+            ? "Add a note for the running agent"
+            : isImplementMode(conversations.activeAgentMode)
+              ? "Describe the change you want"
+              : isPlanMode(conversations.activeAgentMode)
+                ? "Describe what you want planned"
+                : "Ask about this repository"
         }
         onAttachClick={() => fileInputRef.current?.click()}
         onHostedImageClick={attachments.addHostedImageUrl}

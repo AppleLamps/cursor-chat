@@ -47,7 +47,8 @@ import { extractSourcePaths } from "@/lib/sources";
 import { extractThinkingFromConversation } from "@/lib/thinking";
 import { ChatStreamEventName, formatSseEvent } from "@/lib/sse";
 import { trimmedString, validateBranch, validateRepoUrl } from "@/lib/validate";
-import { normalizeTokenUsage } from "@/lib/chat-telemetry";
+import { normalizeTokenUsage, normalizeUsageCost } from "@/lib/chat-telemetry";
+import { takeShellOutput } from "@/lib/shell-output";
 import type { TerminationReason } from "@/lib/agent-run-termination";
 import { cursorFailureMessage, implementationOutcome, safePullRequestUrl, canonicalRepoUrl } from "@/lib/implementation";
 
@@ -109,6 +110,41 @@ type RunTelemetry = {
   usage?: ReturnType<typeof normalizeTokenUsage>;
 };
 
+const BILLED_USAGE_TIMEOUT_MS = 2_500;
+
+function retryHint(error: CursorSdkError) {
+  const waitMs = error.retryAfterMs;
+  if (typeof waitMs !== "number" || !Number.isFinite(waitMs) || waitMs <= 0) {
+    return "";
+  }
+  const seconds = Math.max(1, Math.ceil(waitMs / 1000));
+  return ` Retry in ${seconds.toLocaleString()} seconds.`;
+}
+
+async function readBilledRun(apiKey: string, agentId: string, runId: string) {
+  if (typeof Agent.getUsage !== "function") return undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const billed = await Promise.race([
+      Agent.getUsage(agentId, { apiKey, runId }),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), BILLED_USAGE_TIMEOUT_MS);
+      })
+    ]);
+    if (!billed) return undefined;
+    const entry =
+      billed.runs.find((run) => run.runId === runId) ?? billed.runs[0];
+    return {
+      usage: normalizeTokenUsage(entry?.usage ?? billed.usage),
+      cost: normalizeUsageCost(entry?.cost ?? billed.cost)
+    };
+  } catch {
+    return undefined;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function parseChatRunTimeoutMs() {
   const value = Number(process.env.ASKCURSOR_CHAT_RUN_TIMEOUT_MS);
   return Number.isInteger(value) && value > 0
@@ -124,8 +160,18 @@ function createStreamCallbacks(
   send: StreamRunContext["send"],
   callbacks: StreamCallbacks
 ) {
+  const shellCharsByCall = new Map<string, number>();
   return {
-    onDelta: ({ update }: { update: { type: string; text?: string } }) => {
+    onDelta: ({
+      update
+    }: {
+      update: {
+        type: string;
+        text?: string;
+        callId?: string;
+        content?: string;
+      };
+    }) => {
       if (update.type === "text-delta" && update.text) {
         callbacks.onTextDelta?.(update.text);
         send("text", { delta: update.text });
@@ -134,6 +180,17 @@ function createStreamCallbacks(
 
       if (update.type === "thinking-delta" && update.text) {
         send("thinking", { delta: update.text });
+        return;
+      }
+
+      if (
+        update.type === "shell-tool-call-delta" &&
+        update.callId &&
+        update.content
+      ) {
+        const chunk = takeShellOutput(shellCharsByCall, update.callId, update.content);
+        if (!chunk) return;
+        send("shell", { callId: update.callId, text: chunk.text });
       }
     }
   };
@@ -269,9 +326,13 @@ async function createCloudAgent(
     model: modelSelection,
     mode: sdkModeForAgentMode(agentMode),
     idempotencyKey: `${initialAgentId}:agent`,
-    cloud: isImplementMode(agentMode)
-      ? { ...cloudBase, workOnCurrentBranch: false, autoCreatePR: true, skipReviewerRequest: true }
-      : { ...cloudBase, workOnCurrentBranch: false, autoCreatePR: false, skipReviewerRequest: true }
+    cloud: {
+      ...cloudBase,
+      metadata: { app: "askcursor" },
+      workOnCurrentBranch: false,
+      autoCreatePR: isImplementMode(agentMode),
+      skipReviewerRequest: true
+    }
   });
 }
 
@@ -894,8 +955,12 @@ export async function POST(request: Request) {
 
         const requestId =
           result.requestId ?? streamTelemetry.requestId ?? completedRun.requestId;
+        const billed = await readBilledRun(apiKey, resolvedAgentId, result.id);
         const usage =
-          normalizeTokenUsage(result.usage) ?? streamTelemetry.usage;
+          normalizeTokenUsage(result.usage) ??
+          streamTelemetry.usage ??
+          billed?.usage;
+        const cost = billed?.cost;
 
         if (isImplementMode(agentMode)) {
           send("implementation", { outcome: implementationOutcome(result.git, {
@@ -922,7 +987,9 @@ export async function POST(request: Request) {
             message: cursorFailureMessage({ message: runError, code: result.error?.code }),
             code: result.error?.code,
             runId: result.id,
-            requestId
+            requestId,
+            usage,
+            cost
           });
           return;
         }
@@ -942,7 +1009,9 @@ export async function POST(request: Request) {
           send("error", {
             message: "The Cursor agent run was cancelled.",
             runId: result.id,
-            requestId
+            requestId,
+            usage,
+            cost
           });
           return;
         }
@@ -973,6 +1042,7 @@ export async function POST(request: Request) {
           prUrl: extractPrUrl(result, repoUrl),
           requestId,
           usage,
+          cost,
           durationMs: result.durationMs ?? completedRun.durationMs,
           model: modelIdFromResult(result, completedRun)
         });
@@ -990,12 +1060,13 @@ export async function POST(request: Request) {
             branch
           });
           send("error", {
-            message: cursorFailureMessage(error),
+            message: `${cursorFailureMessage(error)}${retryHint(error)}`,
             retryable: error.isRetryable && (!error.status || error.status >= 500 || error.status === 408),
             code: error.code,
             status: error.status,
             requestId,
-            runId: currentRun?.id
+            runId: currentRun?.id,
+            retryAfterMs: error.retryAfterMs
           });
           return;
         }

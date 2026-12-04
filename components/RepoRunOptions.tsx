@@ -127,7 +127,13 @@ export default function RepoRunOptions({
               onChange={(event) => {
                 const selected =
                   selectedCatalogModel.variants[Number(event.target.value)];
-                if (selected) onModelChange({ id: model.id, params: selected.params });
+                if (selected) {
+                  onModelChange({
+                    id: model.id,
+                    params: selected.params,
+                    ...(selected.isMaxMode ? { maxMode: true } : {})
+                  });
+                }
               }}
               className="mt-1 w-full rounded-xl border border-[#d9d9d9] bg-white px-3 py-2 text-sm"
             >

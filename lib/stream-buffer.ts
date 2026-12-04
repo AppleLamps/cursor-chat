@@ -145,6 +145,39 @@ export function createStreamBuffer(
       appendActivity(next);
       scheduleFlush();
     },
+    appendShell(callId: string, text: string) {
+      const id = callId.trim();
+      if (!id || !text) return;
+      if (openThinkingIndex !== null) {
+        committedThinking = thinking;
+        openThinkingIndex = null;
+      }
+      const last = trace[trace.length - 1];
+      if (last?.type === "output" && last.callId === id) {
+        trace[trace.length - 1] = {
+          type: "output",
+          callId: id,
+          text: `${last.text}${text}`.slice(-8_000)
+        };
+      } else {
+        trace.push({ type: "output", callId: id, text: text.slice(-8_000) });
+      }
+      let outputs = 0;
+      for (const entry of trace) {
+        if (entry.type === "output") outputs += 1;
+      }
+      if (outputs > 12) {
+        let extra = outputs - 12;
+        trace = trace.filter((entry) => {
+          if (extra > 0 && entry.type === "output") {
+            extra -= 1;
+            return false;
+          }
+          return true;
+        });
+      }
+      scheduleFlush();
+    },
     flushNow,
     getSnapshot: snapshot
   };

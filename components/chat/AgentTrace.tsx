@@ -187,6 +187,16 @@ function TraceItem({
   isActive: boolean;
   elapsedSeconds: number;
 }) {
+  if (item.type === "output") {
+    return (
+      <li className={`relative pl-10 ${isLast ? "" : "pb-3"}`}>
+        <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1.5 font-mono text-[11px] leading-4 text-muted-foreground">
+          {item.text}
+        </pre>
+      </li>
+    );
+  }
+
   if (item.type === "reasoning") {
     return (
       // Indented to line up with step labels rather than their icons.

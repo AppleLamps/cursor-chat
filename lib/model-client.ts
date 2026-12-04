@@ -3,6 +3,8 @@ import { AVAILABLE_MODELS, DEFAULT_MODEL_ID } from "@/lib/defaults";
 export type ModelSelection = {
   id: string;
   params?: Array<{ id: string; value: string }>;
+  /** Set when the selected catalog variant cannot run outside max mode. */
+  maxMode?: boolean;
 };
 export type ModelCatalogEntry = {
   id: string;
@@ -19,6 +21,7 @@ export type ModelCatalogEntry = {
     displayName: string;
     description?: string;
     isDefault?: boolean;
+    isMaxMode?: boolean;
   }>;
   model: ModelSelection;
 };
@@ -43,7 +46,11 @@ export function normalizeModelSelection(value: unknown, legacyId?: unknown): Mod
         param && typeof param.id === "string" && typeof param.value === "string" &&
         Boolean(param.id.trim()) && Boolean(param.value.trim()))
     : undefined;
-  return { id: id || DEFAULT_MODEL_ID, ...(params?.length ? { params } : {}) };
+  return {
+    id: id || DEFAULT_MODEL_ID,
+    ...(params?.length ? { params } : {}),
+    ...(candidate.maxMode === true ? { maxMode: true } : {})
+  };
 }
 
 export function normalizeModelCatalog(value: unknown) {

@@ -17,8 +17,8 @@ pull request creation.
   session storage by default, and never persisted by the server.
 - **Repository-aware conversations:** Select a repository, branch, and model
   before starting a chat.
-- **Streaming agent activity:** Follow responses, tool activity, sources, and
-  reasoning summaries in real time over Server-Sent Events.
+- **Streaming agent activity:** Follow responses, tool activity, live command
+  output, sources, and reasoning summaries in real time over Server-Sent Events.
 - **Guarded implementation:** Explicit confirmation, signed agent sessions,
   separate working branches, and optional deployment allowlists limit write-capable
   runs.
@@ -130,10 +130,12 @@ access.
 
 - Repository discovery through `Cursor.repositories.list()`
 - Optional GitHub-backed branch discovery
-- Selectable `composer-2.5` and `grok-4.5` models
+- Selectable models from the live Cursor catalog, including parameter variants
+  and max mode when a variant requires it. `composer-2.5` and `grok-4.5` are
+  the offline fallback
 - Cursor agent creation and resume through `@cursor/sdk`
 - Automatic recovery when a previous cloud agent no longer exists
-- Streaming text, status, tool, source, and completion events
+- Streaming text, status, tool, live command output, source, and completion events
 - Expandable agent trace with ordered activity and reasoning summaries
 - GitHub source links for files inspected by the agent
 - Pull request links returned by successful Implement runs
@@ -143,8 +145,10 @@ access.
 - Chat export and import (Settings): a JSON file with your questions, answers
   and attached images, but never keys or cloud agent links. Import adds new
   chats and takes an imported copy only when it is newer
-- Per-response duration, model, request ID, and token usage when reported by
-  Cursor
+- Per-response duration, model, request ID, token usage, and billed cost when
+  Cursor reports them
+- Steer a cloud run that is already going, or send the note as the next
+  message when the account or the run cannot take it in flight
 
 ## How it works
 

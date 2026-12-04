@@ -87,9 +87,18 @@ describe("adaptive composer", () => {
     const view = setup({isSending: true});
     expect((view.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false);
     expect(view.queryByRole("button", {name: "Send message"})).toBeNull();
+    expect(view.queryByRole("button", {name: "Steer the running agent"})).toBeNull();
     expect((view.getByRole("button", {name: "Add attachment"}) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(view.getByRole("button", {name: "Stop generating"}));
     expect(view.props.onStop).toHaveBeenCalledOnce();
+  });
+
+  it("offers steer beside Stop while a run can take another note", () => {
+    const view = setup({isSending: true, canSteer: true, value: "look at the tests"});
+    expect(view.getByRole("button", {name: "Stop generating"})).toBeTruthy();
+    fireEvent.click(view.getByRole("button", {name: "Steer the running agent"}));
+    expect(view.props.onSubmit).toHaveBeenCalledOnce();
+    expect(view.props.onStop).not.toHaveBeenCalled();
   });
 
   it("opens both attachment actions by keyboard and closes after selection", async () => {

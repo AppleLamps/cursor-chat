@@ -28,6 +28,12 @@ export type ChatTokenUsage = {
   reasoningTokens?: number;
 };
 
+/** Billed cost for one cloud run, in cents, as reported by the SDK. */
+export type ChatUsageCost = {
+  rawCostCents: number;
+  chargedCents: number;
+};
+
 export type Message = {
   id: string;
   role: Role;
@@ -52,6 +58,7 @@ export type Message = {
   requestId?: string;
   durationMs?: number;
   usage?: ChatTokenUsage;
+  cost?: ChatUsageCost;
   modelId?: string;
   /** Stable identity for one user turn and all retries of that turn. */
   turnId?: string;
