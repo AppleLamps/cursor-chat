@@ -120,11 +120,13 @@ export function buildActivitySteps(activityLog: string[] = []): AgentActivitySte
  */
 export type AgentTraceEntry =
   | { type: "activity"; label: string }
-  | { type: "thinking"; text: string };
+  | { type: "thinking"; text: string }
+  | { type: "output"; callId: string; text: string };
 
 export type AgentTraceItem =
   | { type: "step"; id: string; step: AgentActivityStep }
-  | { type: "reasoning"; id: string; text: string };
+  | { type: "reasoning"; id: string; text: string }
+  | { type: "output"; id: string; text: string };
 
 /**
  * Flattens the recorded timeline into render-ready items so reasoning appears
@@ -155,6 +157,12 @@ export function buildTraceItems(
       const text = entry.text.trim();
       if (!text) continue;
       items.push({ type: "reasoning", id: `reasoning-${items.length}`, text });
+      continue;
+    }
+
+    if (entry.type === "output") {
+      if (!entry.text.trim()) continue;
+      items.push({ type: "output", id: `output-${items.length}`, text: entry.text });
       continue;
     }
 

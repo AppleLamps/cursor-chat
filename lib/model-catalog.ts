@@ -80,7 +80,15 @@ function normalizeVariants(
     const selectionKey = modelSelectionKey({ id: item.id, params });
     const existingIndex = selectionIndexes.get(selectionKey);
     if (existingIndex !== undefined) {
-      if (variant.isDefault) normalized[existingIndex].isDefault = true;
+      const existing = normalized[existingIndex];
+      if (variant.isDefault) existing.isDefault = true;
+      const existingMax = existing.isMaxMode === true;
+      const incomingMax = variant.isMaxMode === true;
+      if (existingMax !== incomingMax) {
+        delete existing.isMaxMode;
+      } else if (incomingMax) {
+        existing.isMaxMode = true;
+      }
       continue;
     }
     selectionIndexes.set(selectionKey, normalized.length);
@@ -91,7 +99,8 @@ function normalizeVariants(
       ...(variant.description?.trim()
         ? { description: variant.description.trim() }
         : {}),
-      ...(variant.isDefault ? { isDefault: true } : {})
+      ...(variant.isDefault ? { isDefault: true } : {}),
+      ...(variant.isMaxMode ? { isMaxMode: true } : {})
     });
   }
   const labelCounts = new Map<string, number>();
@@ -116,9 +125,11 @@ function normalizeVariants(
     const displayName =
       !rawLabel || labelIsModelName || labelIsRepeated ? derivedLabel : rawLabel;
 
+    const maxLabel =
+      variant.isMaxMode && !/max/i.test(displayName) ? " · Max" : "";
     return {
       ...variant,
-      displayName: `${displayName}${variant.isDefault ? " (default)" : ""}`
+      displayName: `${displayName}${maxLabel}${variant.isDefault ? " (default)" : ""}`
     };
   });
 }
@@ -153,7 +164,8 @@ function normalizeCatalogModel(item: ModelListItem): CatalogModel | null {
         .filter((parameter) => parameter.values.length > 0)
     : [];
   const variants = normalizeVariants(item, displayName, parameters);
-  const defaultParams = variants.find((variant) => variant.isDefault)?.params;
+  const defaultVariant = variants.find((variant) => variant.isDefault);
+  const defaultParams = defaultVariant?.params;
 
   return {
     id,
@@ -168,7 +180,8 @@ function normalizeCatalogModel(item: ModelListItem): CatalogModel | null {
     variants,
     model: {
       id,
-      ...(defaultParams?.length ? { params: defaultParams } : {})
+      ...(defaultParams?.length ? { params: defaultParams } : {}),
+      ...(defaultVariant?.isMaxMode ? { maxMode: true } : {})
     }
   };
 }
@@ -285,7 +298,12 @@ export function validateSelectionAgainstCatalog(
 
   const id = item.id;
   const params = selection.params ?? item.model.params;
-  if (!params?.length) return { ok: true, value: { id } };
+  if (!params?.length) {
+    return {
+      ok: true,
+      value: item.model.maxMode ? { id, maxMode: true } : { id }
+    };
+  }
 
   const seen = new Set<string>();
   for (const param of params) {
@@ -305,17 +323,49 @@ export function validateSelectionAgainstCatalog(
     }
   }
 
+  const canonicalParams = [...params].sort((a, b) => a.id.localeCompare(b.id));
   return {
     ok: true,
-    value: { id, params: [...params].sort((a, b) => a.id.localeCompare(b.id)) }
+    value: {
+      id,
+      params: canonicalParams,
+      ...(variantRequiresMaxMode(item, canonicalParams) ? { maxMode: true } : {})
+    }
   };
+}
+
+function sameParamSet(
+  left: ModelParameterValue[] | undefined,
+  right: ModelParameterValue[]
+) {
+  const normalized = [...(left ?? [])].sort((a, b) => a.id.localeCompare(b.id));
+  if (normalized.length !== right.length) return false;
+  return normalized.every(
+    (param, index) =>
+      param.id === right[index]?.id && param.value === right[index]?.value
+  );
+}
+
+/** Max mode is required when every catalog variant for these params says so. */
+function variantRequiresMaxMode(
+  item: CatalogModel,
+  params: ModelParameterValue[]
+) {
+  const matching = item.variants.filter((variant) =>
+    sameParamSet(variant.params, params)
+  );
+  return matching.length > 0 && matching.every((variant) => variant.isMaxMode === true);
 }
 
 export function modelSelectionKey(selection: ModelSelection) {
   const params = [...(selection.params ?? [])].sort((a, b) =>
     a.id.localeCompare(b.id)
   );
-  return JSON.stringify({ id: selection.id, ...(params.length ? { params } : {}) });
+  return JSON.stringify({
+    id: selection.id,
+    ...(params.length ? { params } : {}),
+    ...(selection.maxMode ? { maxMode: true } : {})
+  });
 }
 
 export function clearModelCatalogCacheForTests() {

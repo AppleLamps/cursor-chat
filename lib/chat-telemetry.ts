@@ -1,4 +1,4 @@
-import type { ChatTokenUsage } from "@/lib/chat-types";
+import type { ChatTokenUsage, ChatUsageCost } from "@/lib/chat-types";
 
 const USAGE_FIELDS = [
   "inputTokens",
@@ -44,19 +44,45 @@ function compactNumber(value: number) {
   return `${(value / 1_000_000).toFixed(value < 10_000_000 ? 1 : 0)}m`;
 }
 
+export function normalizeUsageCost(value: unknown): ChatUsageCost | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const candidate = value as Partial<ChatUsageCost>;
+  const rawCostCents = finiteNumber(candidate.rawCostCents);
+  const chargedCents = finiteNumber(candidate.chargedCents);
+  if (
+    rawCostCents === undefined ||
+    chargedCents === undefined ||
+    rawCostCents < 0 ||
+    chargedCents < 0
+  ) {
+    return undefined;
+  }
+  return { rawCostCents, chargedCents };
+}
+
 export function formatTokenUsage(usage: ChatTokenUsage | undefined) {
   if (!usage) return null;
   return `${compactNumber(usage.totalTokens)} tokens`;
 }
 
+export function formatUsageCost(cost: ChatUsageCost | undefined) {
+  if (!cost) return null;
+  if (cost.chargedCents === 0) return "Included";
+  const dollars = cost.chargedCents / 100;
+  const digits = dollars >= 0.01 ? 2 : 4;
+  return `$${dollars.toFixed(digits)}`;
+}
+
 export function telemetryTitle({
   usage,
+  cost,
   requestId,
   runId,
   modelId,
   durationMs
 }: {
   usage?: ChatTokenUsage;
+  cost?: ChatUsageCost;
   requestId?: string;
   runId?: string;
   modelId?: string;
@@ -68,6 +94,7 @@ export function telemetryTitle({
     usage?.reasoningTokens !== undefined
       ? `Reasoning: ${usage.reasoningTokens}`
       : null,
+    cost ? `Charged cents: ${cost.chargedCents}` : null,
     modelId ? `Model: ${modelId}` : null,
     durationMs !== undefined ? `Duration: ${durationMs}ms` : null,
     requestId ? `Request: ${requestId}` : null,

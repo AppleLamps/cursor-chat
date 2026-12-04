@@ -25,6 +25,7 @@ export default function Composer({
   onKeyDown,
   canSend,
   isSending,
+  canSteer = false,
   canStop = true,
   isReadingFiles,
   isListening,
@@ -46,6 +47,7 @@ export default function Composer({
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   canSend: boolean;
   isSending: boolean;
+  canSteer?: boolean;
   canStop?: boolean;
   isReadingFiles: boolean;
   isListening: boolean;
@@ -197,17 +199,30 @@ export default function Composer({
               {isListening ? <SquareIcon className="fill-current" /> : <MicIcon />}
             </Button>
             {isSending ? (
-              <Button
-                type="button"
-                size="icon-lg"
-                onClick={onStop}
-                disabled={!canStop}
-                aria-label="Stop generating"
-                title="Stop generating"
-                className="size-11 shrink-0 rounded-full bg-black text-white shadow-sm hover:bg-black/90 focus-visible:ring-black/30"
-              >
-                <SquareIcon className="fill-current" />
-              </Button>
+              <>
+                {canSteer ? (
+                  <Button
+                    type="submit"
+                    size="icon-lg"
+                    aria-label="Steer the running agent"
+                    title="Steer the running agent"
+                    className="size-11 shrink-0 rounded-full bg-black text-white shadow-sm hover:bg-black/90 focus-visible:ring-black/30"
+                  >
+                    <ArrowUpIcon />
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="icon-lg"
+                  onClick={onStop}
+                  disabled={!canStop}
+                  aria-label="Stop generating"
+                  title="Stop generating"
+                  className="size-11 shrink-0 rounded-full bg-black text-white shadow-sm hover:bg-black/90 focus-visible:ring-black/30"
+                >
+                  <SquareIcon className="fill-current" />
+                </Button>
+              </>
             ) : (
               <Button
                 type="submit"

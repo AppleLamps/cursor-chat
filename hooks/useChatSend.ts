@@ -32,6 +32,7 @@ import { copyText } from "@/lib/clipboard";
 import { repoLabel } from "@/lib/repo";
 import { uniqueSortedSources } from "@/lib/sources";
 import { useAgentRequestController } from "@/hooks/useAgentRequestController";
+import type { AgentTraceEntry } from "@/lib/agent-activity";
 import type { ImplementationOutcome } from "@/lib/implementation";
 
 type UseChatSendOptions = {
@@ -79,7 +80,11 @@ type ActiveRunIdentity = {
   modelId: string;
   model: ModelSelection;
 };
-type Recovery = Pick<Message, "runId" | "turnId" | "launchAgentId"> & { launchRetry?: boolean };
+type Recovery = Pick<Message, "runId" | "turnId" | "launchAgentId"> & {
+  launchRetry?: boolean;
+  /** Watch a run Cursor already queued instead of sending the prompt again. */
+  attachOnly?: boolean;
+};
 
 /**
  * Retry re-attaches to the old run only when the connection was lost (the run
@@ -87,6 +92,23 @@ type Recovery = Pick<Message, "runId" | "turnId" | "launchAgentId"> & { launchRe
  * again under a new turn id, so the server treats it as a new run instead of
  * replaying the old one.
  */
+function clipSteer(text: string) {
+  return text.length > 180 ? `${text.slice(0, 177)}…` : text;
+}
+
+function steerTrace(trace: AgentTraceEntry[], notes: string[]) {
+  if (!notes.length) return trace;
+  return [
+    ...trace,
+    ...notes.map(
+      (text): AgentTraceEntry => ({
+        type: "activity",
+        label: `You steered the agent: ${clipSteer(text)}`
+      })
+    )
+  ];
+}
+
 function recoveryFor(
   assistantMessage: Message | undefined,
   userMessage: Message
@@ -155,6 +177,7 @@ export function useChatSend({
   setExternalSyncPaused
 }: UseChatSendOptions) {
   const [isSending, setIsSending] = useState(false);
+  const [steerReady, setSteerReady] = useState(false);
   const [sendingConversationId, setSendingConversationId] = useState<string>();
   const sendingConversationRef = useRef<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -169,6 +192,7 @@ export function useChatSend({
   const isSendingRef = useRef(false);
   const stopRequestedRef = useRef(false);
   const stopWaitTimerRef = useRef<number | null>(null);
+  const steeredNotesRef = useRef<string[]>([]);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
   const { beginRequest, clearRequest, stopRequest } =
@@ -288,6 +312,7 @@ export function useChatSend({
       const conversationAgentMode = activeAgentMode;
       const conversationModelId = resolveConversationModelId(activeConversation);
       const conversationModel = resolveConversationModel(activeConversation);
+      const attachOnly = recovery?.attachOnly === true && Boolean(recovery.runId);
 
       if (pdfsForMessage.length > 0) {
         setError("PDF attachments are not supported. Use images or text.");
@@ -322,12 +347,15 @@ export function useChatSend({
       setSendingConversationId(conversationId);
       setExternalSyncPaused(true);
 
-      const turnId = retry
-        ? recovery?.turnId ??
-          [...baseMessages].reverse().find((message) => message.role === "user")
-            ?.turnId ??
-          uid()
-        : uid();
+      const turnId = attachOnly
+        ? recovery?.turnId || uid()
+        : retry
+          ? recovery?.turnId ??
+            [...baseMessages].reverse().find((message) => message.role === "user")
+              ?.turnId ??
+            uid()
+          : uid();
+      steeredNotesRef.current = [];
       const userMessage: Message = {
         id: uid(),
         role: "user",
@@ -369,6 +397,7 @@ export function useChatSend({
       let assistantRequestId: string | undefined;
       let assistantDurationMs: number | undefined;
       let assistantUsage: ChatTokenUsage | undefined;
+      let assistantCost: Message["cost"];
       let assistantModelId: string | undefined;
       let reasoningStarted = false;
       let replyStarted = false;
@@ -484,6 +513,7 @@ export function useChatSend({
               turnId
             });
 
+            setSteerReady(true);
             if (stopRequestedRef.current) {
               stopRequestedRef.current = false;
               clearStopWait();
@@ -512,6 +542,9 @@ export function useChatSend({
           onActivity: (activity) => {
             assistantActivity = activity;
             streamBuffer.setActivity(activity);
+          },
+          onShell: ({ callId, text }) => {
+            streamBuffer.appendShell(callId, text);
           },
           onSource: (path) => {
             assistantSources = uniqueSortedSources([...assistantSources, path]);
@@ -544,6 +577,7 @@ export function useChatSend({
             assistantRequestId = payload.requestId;
             assistantDurationMs = payload.durationMs;
             assistantUsage = payload.usage;
+            assistantCost = payload.cost;
             assistantModelId = payload.modelId;
           }
         });
@@ -551,7 +585,7 @@ export function useChatSend({
         streamBuffer.flushNow();
         const finalSnapshot = streamBuffer.getSnapshot();
         const finalActivityLog = finalSnapshot.activityLog;
-        const finalTrace = finalSnapshot.trace;
+        const finalTrace = steerTrace(finalSnapshot.trace, steeredNotesRef.current);
 
         if (!assistantContent.trim() && assistantImplementation) {
           assistantContent = "Cursor run finished. Check the implementation status below for branches and pull requests.";
@@ -576,6 +610,7 @@ export function useChatSend({
           requestId: assistantRequestId,
           durationMs: assistantDurationMs,
           usage: assistantUsage,
+          cost: assistantCost,
           modelId: assistantModelId,
           turnId,
           launchAgentId: conversationAgentId
@@ -623,6 +658,7 @@ export function useChatSend({
         // Whatever streamed before the failure is still useful; keep it.
         streamBuffer.flushNow();
         const partial = streamBuffer.getSnapshot();
+        const partialTrace = steerTrace(partial.trace, steeredNotesRef.current);
         const partialText = assistantContent.trim();
 
         const errorMessage: Message = {
@@ -634,7 +670,9 @@ export function useChatSend({
           streaming: false,
           thinking: assistantThinking || undefined,
           activityLog: partial.activityLog.length ? partial.activityLog : undefined,
-          trace: partial.trace.length ? partial.trace : undefined,
+          trace: partialTrace.length ? partialTrace : undefined,
+          usage: caught instanceof ChatStreamError ? caught.usage : undefined,
+          cost: caught instanceof ChatStreamError ? caught.cost : undefined,
           sources: assistantSources.length ? assistantSources : undefined,
           implementation: assistantImplementation && wasCancelled
             ? { ...assistantImplementation, status: "cancelled" }
@@ -672,6 +710,7 @@ export function useChatSend({
         isSendingRef.current = false;
         setExternalSyncPaused(false);
         setIsSending(false);
+        setSteerReady(false);
         sendingConversationRef.current = undefined;
         setSendingConversationId(undefined);
         // Refocusing on a phone would pop the keyboard over the answer.
@@ -742,6 +781,62 @@ export function useChatSend({
     []
   );
 
+  const steerMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      const run = activeRunRef.current;
+      if (!apiKey || !run || !trimmed) {
+        return { ok: false as const, message: "There is no running agent to steer." };
+      }
+      if (trimmed.length > 4_000) {
+        return { ok: false as const, message: "Keep a steer under 4,000 characters." };
+      }
+
+      try {
+        const response = await fetch("/api/chat/steer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ apiKey, ...run, prompt: trimmed })
+        });
+        const payload = (await response.json().catch(() => ({}))) as {
+          error?: unknown;
+          outcome?: unknown;
+          runId?: unknown;
+        };
+        if (!response.ok) {
+          return {
+            ok: false as const,
+            message:
+              typeof payload.error === "string"
+                ? payload.error
+                : "Could not steer the running agent."
+          };
+        }
+        if (payload.outcome === "delivered") {
+          steeredNotesRef.current = [...steeredNotesRef.current, trimmed];
+          return { ok: true as const, outcome: "delivered" as const };
+        }
+        if (payload.outcome === "queued") {
+          const runId = typeof payload.runId === "string" ? payload.runId : undefined;
+          // A queue onto the run already on screen is applied there. Attaching
+          // again after it finishes would render the same answer twice.
+          if (!runId || runId === run.runId) {
+            if (runId) steeredNotesRef.current = [...steeredNotesRef.current, trimmed];
+            return {
+              ok: true as const,
+              outcome: runId ? ("delivered" as const) : ("queued" as const)
+            };
+          }
+          return { ok: true as const, outcome: "queued" as const, runId };
+        }
+        return { ok: true as const, outcome: "followup" as const };
+      } catch {
+        return { ok: false as const, message: "Could not reach the running agent." };
+      }
+    },
+    [apiKey]
+  );
+
   const retryLast = useCallback(() => {
     if (isSendingRef.current) return;
 
@@ -804,6 +899,7 @@ export function useChatSend({
   return {
     isSending,
     canStop: isSending && sendingConversationId === activeConversation?.id,
+    steerReady,
     error,
     setError,
     composerNote: isSending && sendingConversationId !== activeConversation?.id
@@ -814,6 +910,7 @@ export function useChatSend({
     shareStatus,
     stopGenerating,
     sendMessage,
+    steerMessage,
     retryAssistantMessage,
     retryLast,
     copyMessage,

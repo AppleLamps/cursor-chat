@@ -5,6 +5,7 @@ export type ChatStreamEventName =
   | "text"
   | "thinking"
   | "tool"
+  | "shell"
   | "task"
   | "source"
   | "status"

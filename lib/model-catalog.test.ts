@@ -151,6 +151,75 @@ describe("Cursor model catalog", () => {
     ]);
   });
 
+  it("marks a variant that cannot run outside max mode", async () => {
+    listModels.mockResolvedValue([
+      {
+        id: "composer-2.5",
+        displayName: "Composer 2.5",
+        parameters: [
+          {
+            id: "context",
+            values: [
+              { value: "200k", displayName: "200k" },
+              { value: "500k", displayName: "500k" }
+            ]
+          }
+        ],
+        variants: [
+          {
+            displayName: "200k",
+            isDefault: true,
+            params: [{ id: "context", value: "200k" }]
+          },
+          {
+            displayName: "500k",
+            isMaxMode: true,
+            params: [{ id: "context", value: "500k" }]
+          }
+        ]
+      }
+    ]);
+
+    const catalog = await getModelCatalog("key");
+    expect(catalog.models[0]?.model).toEqual({
+      id: "composer-2.5",
+      params: [{ id: "context", value: "200k" }]
+    });
+    expect(catalog.models[0]?.variants[1]).toMatchObject({
+      isMaxMode: true,
+      displayName: "500k · Max"
+    });
+    expect(
+      validateSelectionAgainstCatalog(
+        { id: "composer-2.5", params: [{ id: "context", value: "500k" }] },
+        catalog
+      )
+    ).toEqual({
+      ok: true,
+      value: {
+        id: "composer-2.5",
+        params: [{ id: "context", value: "500k" }],
+        maxMode: true
+      }
+    });
+    expect(
+      validateSelectionAgainstCatalog(
+        {
+          id: "composer-2.5",
+          params: [{ id: "context", value: "200k" }],
+          maxMode: true
+        },
+        catalog
+      )
+    ).toEqual({
+      ok: true,
+      value: {
+        id: "composer-2.5",
+        params: [{ id: "context", value: "200k" }]
+      }
+    });
+  });
+
   it("rejects malformed selections rather than silently changing them", () => {
     expect(normalizeModelSelection({ id: "", params: [] })).toBeNull();
     expect(normalizeModelSelection({ id: "router", params: "cost" })).toBeNull();

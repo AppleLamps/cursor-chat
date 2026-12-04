@@ -32,7 +32,7 @@ export const RATE_LIMITS = {
   cursorLogin: { limit: 5, windowMs: 60_000 },
   /** Cheap per-IP guard that runs before a chat body is even read. */
   chatPreflight: { limit: 60, windowMs: 60_000 },
-  /** Cancel, archive/delete, and artifact calls. */
+  /** Cancel, steer, archive/delete, and artifact calls. */
   agentControl: { limit: 60, windowMs: 60_000 }
 } as const;
 

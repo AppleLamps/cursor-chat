@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   formatTokenUsage,
+  formatUsageCost,
   normalizeTokenUsage,
+  normalizeUsageCost,
   telemetryTitle
 } from "@/lib/chat-telemetry";
 
@@ -60,6 +62,16 @@ describe("chat telemetry", () => {
         totalTokens: 1250
       })
     ).toBe("1.3k tokens");
+  });
+
+  it("formats billed run cost", () => {
+    expect(normalizeUsageCost({ rawCostCents: 12.5, chargedCents: 0 })).toEqual({
+      rawCostCents: 12.5,
+      chargedCents: 0
+    });
+    expect(formatUsageCost({ rawCostCents: 12.5, chargedCents: 0 })).toBe("Included");
+    expect(formatUsageCost({ rawCostCents: 20, chargedCents: 4.2 })).toBe("$0.04");
+    expect(normalizeUsageCost({ chargedCents: -1, rawCostCents: 1 })).toBeUndefined();
   });
 
   it("builds a tooltip with request and run identifiers", () => {

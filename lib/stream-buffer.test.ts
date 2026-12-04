@@ -43,6 +43,22 @@ describe("createStreamBuffer", () => {
     expect(thinking).toBe("The router owns the retry. Now I can answer.");
   });
 
+  it("keeps live command output with the tool call that produced it", () => {
+    const buffer = createStreamBuffer(1000, () => {});
+
+    buffer.setActivity("Running a command…");
+    buffer.appendShell("call-1", "npm test\n");
+    buffer.appendShell("call-1", "ok\n");
+    buffer.appendShell("call-2", "second\n");
+    buffer.flushNow();
+
+    expect(buffer.getSnapshot().trace).toEqual([
+      { type: "activity", label: "Running a command…" },
+      { type: "output", callId: "call-1", text: "npm test\nok\n" },
+      { type: "output", callId: "call-2", text: "second\n" }
+    ]);
+  });
+
   it("rebuilds the reasoning blocks when the agent replaces its thinking", () => {
     const buffer = createStreamBuffer(1000, () => {});
 
