@@ -24,7 +24,7 @@ type OnboardingProps = {
   /** Token already obtained through the GitHub connect flow. */
   githubToken?: string | null;
   githubError?: string | null;
-  /** When provided, a "Connect Cursor" button offers browser sign-in instead of pasting a key. */
+  /** When provided, a "Connect Grok Build" button offers browser sign-in instead of pasting a key. */
   onConnectCursor?: (
     handlers: CursorLoginHandlers
   ) => Promise<{ apiKey: string; email?: string }>;
@@ -91,7 +91,7 @@ export default function Onboarding({
         message:
           caught instanceof Error && caught.message
             ? caught.message
-            : "Cursor sign-in failed."
+            : "Grok Build sign-in failed."
       });
     } finally {
       try {
@@ -115,7 +115,7 @@ export default function Onboarding({
     const trimmedGitHub = githubToken.trim();
 
     if (!isPlausibleApiKey(trimmedKey)) {
-      setError("Enter a valid Cursor API key (at least 12 characters).");
+      setError("Enter a valid Grok Build API key (at least 12 characters).");
       return;
     }
 
@@ -139,12 +139,12 @@ export default function Onboarding({
             {APP_NAME}
           </p>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#202123] sm:text-[28px]">
-            Connect your Cursor account
+            Connect your Grok Build account
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#5f6368]">
             {onConnectCursor
-              ? "Sign in with Cursor, or paste an API key, to ask questions about your repositories. "
-              : "Paste a Cursor API key to ask questions about your repositories. "}
+              ? "Sign in with Grok Build, or paste an API key, to ask questions about your repositories. "
+              : "Paste a Grok Build API key to ask questions about your repositories. "}
             Your keys stay in this browser session unless you choose to remember
             them.
           </p>
@@ -158,14 +158,14 @@ export default function Onboarding({
             <div className="mb-5">
               {cursor.phase === "connected" ? (
                 <p className="rounded-xl border border-[#cfe8d6] bg-[#f3faf5] px-4 py-3 text-sm font-medium text-[#1a7f37]">
-                  ✓ Cursor connected{cursor.email ? ` as ${cursor.email}` : ""}
+                  ✓ Grok Build connected{cursor.email ? ` as ${cursor.email}` : ""}
                 </p>
               ) : cursor.phase === "waiting" ? (
                 <div
                   role="status"
                   className="rounded-xl border border-[#d9d9d9] bg-[#fafafa] px-4 py-3 text-sm text-[#444]"
                 >
-                  <p className="font-medium">Waiting for you to approve in Cursor…</p>
+                  <p className="font-medium">Waiting for you to approve in Grok Build…</p>
                   {cursor.url ? (
                     <p className="mt-1 text-xs leading-5 text-[#5f6368]">
                       Nothing opened?{" "}
@@ -175,7 +175,7 @@ export default function Onboarding({
                         rel="noreferrer"
                         className="font-medium text-[#202123] underline underline-offset-2"
                       >
-                        Open the Cursor sign-in page
+                        Open the Grok Build sign-in page
                       </a>
                       .
                     </p>
@@ -194,7 +194,7 @@ export default function Onboarding({
                   onClick={() => void connectCursor()}
                   className="flex w-full items-center justify-center rounded-full bg-[#0d0d0d] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#303030] focus:outline-none focus:ring-4 focus:ring-black/10"
                 >
-                  Connect Cursor
+                  Connect Grok Build
                 </button>
               )}
               {cursor.phase === "error" ? (
@@ -214,7 +214,7 @@ export default function Onboarding({
           ) : null}
 
           <label htmlFor="cursor-api-key" className="block text-sm font-medium text-[#333]">
-            Cursor API key
+            Grok Build API key
           </label>
           <input
             id="cursor-api-key"
@@ -225,7 +225,7 @@ export default function Onboarding({
             spellCheck={false}
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
-            placeholder="cursor_…"
+            placeholder="crsr_…"
             className="mt-2 w-full rounded-xl border border-[#d9d9d9] bg-[#fafafa] px-4 py-3 text-sm text-[#0d0d0d] outline-none transition focus:border-[#bdbdbd] focus:bg-white focus:ring-2 focus:ring-[#ececec]"
           />
 
@@ -314,14 +314,14 @@ export default function Onboarding({
         </form>
 
         <p className="mt-5 text-center text-xs leading-5 text-[#8a8a8a]">
-          Create a Cursor key in the{" "}
+          Create a Grok Build key in the{" "}
           <a
             href="https://cursor.com/dashboard/integrations"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-[#444] underline underline-offset-2 hover:text-[#111]"
           >
-            Cursor integrations dashboard
+            Grok Build integrations dashboard
           </a>
           .
         </p>

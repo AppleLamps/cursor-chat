@@ -86,8 +86,8 @@ describe("ChatApp", () => {
     const view = render(<ChatApp githubOAuthEnabled={false} />);
 
     // 1. Onboarding asks for a key first.
-    await view.findByText("Connect your Cursor account");
-    fireEvent.change(view.getByLabelText("Cursor API key"), {
+    await view.findByText("Connect your Grok Build account");
+    fireEvent.change(view.getByLabelText("Grok Build API key"), {
       target: { value: "cursor_test_key_1234567890" }
     });
     fireEvent.click(view.getByRole("button", { name: "Continue" }));
@@ -145,8 +145,8 @@ describe("ChatApp", () => {
   it("keeps the key out of persistent storage unless asked to remember it", async () => {
     const view = render(<ChatApp githubOAuthEnabled={false} />);
 
-    await view.findByText("Connect your Cursor account");
-    fireEvent.change(view.getByLabelText("Cursor API key"), {
+    await view.findByText("Connect your Grok Build account");
+    fireEvent.change(view.getByLabelText("Grok Build API key"), {
       target: { value: "cursor_test_key_1234567890" }
     });
     fireEvent.click(view.getByRole("button", { name: "Continue" }));
