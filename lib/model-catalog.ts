@@ -180,8 +180,7 @@ function normalizeCatalogModel(item: ModelListItem): CatalogModel | null {
     variants,
     model: {
       id,
-      ...(defaultParams?.length ? { params: defaultParams } : {}),
-      ...(defaultVariant?.isMaxMode ? { maxMode: true } : {})
+      ...(defaultParams?.length ? { params: defaultParams } : {})
     }
   };
 }
@@ -299,10 +298,7 @@ export function validateSelectionAgainstCatalog(
   const id = item.id;
   const params = selection.params ?? item.model.params;
   if (!params?.length) {
-    return {
-      ok: true,
-      value: item.model.maxMode ? { id, maxMode: true } : { id }
-    };
+    return { ok: true, value: { id } };
   }
 
   const seen = new Set<string>();
@@ -324,37 +320,9 @@ export function validateSelectionAgainstCatalog(
   }
 
   const canonicalParams = [...params].sort((a, b) => a.id.localeCompare(b.id));
-  return {
-    ok: true,
-    value: {
-      id,
-      params: canonicalParams,
-      ...(variantRequiresMaxMode(item, canonicalParams) ? { maxMode: true } : {})
-    }
-  };
-}
-
-function sameParamSet(
-  left: ModelParameterValue[] | undefined,
-  right: ModelParameterValue[]
-) {
-  const normalized = [...(left ?? [])].sort((a, b) => a.id.localeCompare(b.id));
-  if (normalized.length !== right.length) return false;
-  return normalized.every(
-    (param, index) =>
-      param.id === right[index]?.id && param.value === right[index]?.value
-  );
-}
-
-/** Max mode is required when every catalog variant for these params says so. */
-function variantRequiresMaxMode(
-  item: CatalogModel,
-  params: ModelParameterValue[]
-) {
-  const matching = item.variants.filter((variant) =>
-    sameParamSet(variant.params, params)
-  );
-  return matching.length > 0 && matching.every((variant) => variant.isMaxMode === true);
+  // Cloud Agents accepts `id` and `params` only. `maxMode` is a local-runtime
+  // field; the API returns 400 validation_error for that key.
+  return { ok: true, value: { id, params: canonicalParams } };
 }
 
 export function modelSelectionKey(selection: ModelSelection) {
@@ -363,8 +331,7 @@ export function modelSelectionKey(selection: ModelSelection) {
   );
   return JSON.stringify({
     id: selection.id,
-    ...(params.length ? { params } : {}),
-    ...(selection.maxMode ? { maxMode: true } : {})
+    ...(params.length ? { params } : {})
   });
 }
 

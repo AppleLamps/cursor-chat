@@ -307,6 +307,14 @@ function logCursorFailure({
   });
 }
 
+/** Cloud Agents accepts `id` and `params`. `maxMode` is local-only and fails validation. */
+function cloudModelSelection(selection: ModelSelection): ModelSelection {
+  return {
+    id: selection.id,
+    ...(selection.params?.length ? { params: selection.params } : {})
+  };
+}
+
 async function createCloudAgent(
   apiKey: string,
   repoUrl: string,
@@ -318,12 +326,13 @@ async function createCloudAgent(
   const cloudBase = {
     repos: [{ url: repoUrl, startingRef: branch }]
   };
-  const initialAgentId = agentIdForTurn(apiKey, turnId, JSON.stringify({ repoUrl: canonicalRepoUrl(repoUrl), branch, agentMode, model: modelSelectionKey(modelSelection) }));
+  const model = cloudModelSelection(modelSelection);
+  const initialAgentId = agentIdForTurn(apiKey, turnId, JSON.stringify({ repoUrl: canonicalRepoUrl(repoUrl), branch, agentMode, model: modelSelectionKey(model) }));
 
   return Agent.create({
     apiKey,
     agentId: initialAgentId,
-    model: modelSelection,
+    model,
     mode: sdkModeForAgentMode(agentMode),
     idempotencyKey: `${initialAgentId}:agent`,
     cloud: {
@@ -411,7 +420,7 @@ async function startFollowUpRun({
   try {
     agent = await Agent.resume(agentId!, {
       apiKey,
-      model: modelSelection,
+      model: cloudModelSelection(modelSelection),
       mode: sdkModeForAgentMode(agentMode)
     });
   } catch (resumeError) {

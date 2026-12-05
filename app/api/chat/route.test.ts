@@ -215,6 +215,62 @@ describe("chat route validation and rate limiting", () => {
     );
   });
 
+  it("omits maxMode when creating a cloud agent for a max-mode variant", async () => {
+    mockedListModels.mockResolvedValue([
+      {
+        id: "composer-2.5",
+        displayName: "Composer 2.5",
+        parameters: [
+          {
+            id: "context",
+            values: [
+              { value: "200k", displayName: "200k" },
+              { value: "500k", displayName: "500k" }
+            ]
+          }
+        ],
+        variants: [
+          {
+            displayName: "200k",
+            isDefault: true,
+            params: [{ id: "context", value: "200k" }]
+          },
+          {
+            displayName: "500k",
+            isMaxMode: true,
+            params: [{ id: "context", value: "500k" }]
+          }
+        ]
+      }
+    ] as Awaited<ReturnType<typeof Cursor.models.list>>);
+    mockedAgentCreate.mockResolvedValue(mockAgent("composer-2.5"));
+
+    const response = await POST(
+      chatRequest({
+        apiKey: "key",
+        prompt: "hello",
+        repoUrl: "https://github.com/acme/app",
+        branch: "main",
+        model: {
+          id: "composer-2.5",
+          params: [{ id: "context", value: "500k" }],
+          maxMode: true
+        }
+      })
+    );
+
+    await response.text();
+
+    expect(mockedAgentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: {
+          id: "composer-2.5",
+          params: [{ id: "context", value: "500k" }]
+        }
+      })
+    );
+  });
+
   it("uses the selected model for follow-up runs", async () => {
     const agent = mockAgent("grok-4.5");
     mockedAgentResume.mockResolvedValue(agent);

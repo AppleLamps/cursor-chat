@@ -21,7 +21,7 @@ describe("installed Cursor SDK cloud contract", () => {
       if (!url.startsWith("https://api.cursor.com/")) return Response.json({});
       throw new Error(`Unexpected mocked SDK request: ${url}`);
     }));
-    const agent = await Agent.create({ apiKey: "synthetic-cursor-key", agentId, model: { id: "composer-2.5", maxMode: true }, mode: "agent",
+    const agent = await Agent.create({ apiKey: "synthetic-cursor-key", agentId, model: { id: "composer-2.5" }, mode: "agent",
       cloud: { repos: [{ url: "https://github.com/acme/app", startingRef: "main" }],
         workOnCurrentBranch: false, autoCreatePR: true, skipReviewerRequest: true,
         metadata: { app: "askcursor" } } });
@@ -29,10 +29,12 @@ describe("installed Cursor SDK cloud contract", () => {
     const run = await agent.send("Synthetic task", { idempotencyKey: "turn:send", mode: "agent" });
     expect(await run.wait()).toMatchObject({ status: "finished", git: { branches: [{ branch: "cursor/task" }] } });
     const create = requests.find((item) => item.url.endsWith("/v1/agents") && item.init?.method === "POST")!;
-    expect(JSON.parse(String(create.init?.body))).toMatchObject({ agentId, prompt: { text: "Synthetic task" },
-      model: { id: "composer-2.5", maxMode: true },
+    const createBody = JSON.parse(String(create.init?.body));
+    expect(createBody).toMatchObject({ agentId, prompt: { text: "Synthetic task" },
+      model: { id: "composer-2.5" },
       metadata: { app: "askcursor" },
       repos: [{ url: "https://github.com/acme/app", startingRef: "main" }], workOnCurrentBranch: false, autoCreatePR: true });
+    expect(createBody.model).toEqual({ id: "composer-2.5" });
     expect(new Headers(create.init?.headers).get("idempotency-key")).toBe("turn:send");
     await agent[Symbol.asyncDispose]();
     const resumed = await Agent.resume(agentId, { apiKey: "synthetic-cursor-key", model: { id: "composer-2.5" }, mode: "agent" });

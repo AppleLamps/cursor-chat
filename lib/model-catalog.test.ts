@@ -198,8 +198,7 @@ describe("Cursor model catalog", () => {
       ok: true,
       value: {
         id: "composer-2.5",
-        params: [{ id: "context", value: "500k" }],
-        maxMode: true
+        params: [{ id: "context", value: "500k" }]
       }
     });
     expect(
