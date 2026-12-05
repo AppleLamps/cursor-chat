@@ -130,8 +130,7 @@ export default function RepoRunOptions({
                 if (selected) {
                   onModelChange({
                     id: model.id,
-                    params: selected.params,
-                    ...(selected.isMaxMode ? { maxMode: true } : {})
+                    params: selected.params
                   });
                 }
               }}

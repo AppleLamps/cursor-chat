@@ -1,7 +1,8 @@
 # Implement workflow validation
 
-The app now depends on `@cursor/sdk` 1.5.4. Cloud runs pass catalog `maxMode`
-when a variant requires it, read billed cost with `Agent.getUsage`, stream
+The app now depends on `@cursor/sdk` 1.5.4. Cloud runs send model `id` and
+`params` only. `maxMode` is a local-runtime field, and the cloud API rejects
+it. Runs read billed cost with `Agent.getUsage`, stream
 `shell-tool-call-delta` command output, and steer an in-flight run with
 `run.steer`. Production dependencies are Next.js 16.5.0, Zod 4.6.7, and
 source-map-js 1.3.0 so `npm audit --omit=dev --audit-level=high` is clean.
