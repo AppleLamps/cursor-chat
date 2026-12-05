@@ -29,7 +29,7 @@ export default function EmptyState({
           ? "Describe a change for Cursor to implement"
           : isPlanMode(agentMode)
             ? "Plan a change before implementation"
-            : "Ask Cursor anything about your repo"}
+            : "Ask anything about your repo"}
       </h2>
       <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
         {isImplementMode(agentMode)

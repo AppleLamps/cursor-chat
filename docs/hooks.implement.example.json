@@ -1,5 +1,5 @@
 {
-  "$comment": "Optional hooks profile for Implement mode in AskCursor. Allows git commit/push while blocking obviously destructive commands. Copy to .cursor/hooks.json in the target repository — not this app repo. Do not use alongside docs/hooks.example.json (read-only profile).",
+  "$comment": "Optional hooks profile for Implement mode in AskGrokBuild. Allows git commit/push while blocking obviously destructive commands. Copy to .cursor/hooks.json in the target repository — not this app repo. Do not use alongside docs/hooks.example.json (read-only profile).",
   "version": 1,
   "hooks": {
     "beforeShellExecution": [

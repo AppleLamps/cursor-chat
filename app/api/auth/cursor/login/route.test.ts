@@ -63,7 +63,7 @@ describe("Cursor login route", () => {
       expect.objectContaining({
         openBrowser: false,
         store: null,
-        apiKeyName: "AskCursor"
+        apiKeyName: "AskGrokBuild"
       })
     );
   });

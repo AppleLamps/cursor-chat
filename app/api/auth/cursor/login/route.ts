@@ -1,4 +1,5 @@
 import { Cursor } from "@cursor/sdk";
+import { APP_NAME } from "@/lib/defaults";
 import {
   CURSOR_LOGIN_TIMEOUT_MS,
   isSafeLoginUrl
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
         .login({
           openBrowser: false,
           store: null,
-          apiKeyName: "AskCursor",
+          apiKeyName: APP_NAME,
           signal: abort.signal,
           onLoginUrl: (url) => {
             if (!isSafeLoginUrl(url, process.env.NODE_ENV === "production")) {

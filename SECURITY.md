@@ -1,6 +1,6 @@
 # Security Notes
 
-AskCursor is a bring-your-own-key application. Users provide their own Cursor API
+AskGrokBuild is a bring-your-own-key application. Users provide their own Cursor API
 key, and optional GitHub token, at runtime. The application forwards those
 credentials only as needed for repository listing, branch listing, and Cursor
 cloud agent requests.

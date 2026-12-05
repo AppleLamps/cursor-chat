@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Newsreader } from "next/font/google";
 import { connection } from "next/server";
+import { APP_NAME, APP_URL } from "@/lib/defaults";
 import "./globals.css";
 
 // Self-hosted by next/font at build time: no request to Google at runtime, and
@@ -18,16 +19,16 @@ const display = Newsreader({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://askcursor.app"),
-  title: "AskCursor",
+  metadataBase: new URL(APP_URL),
+  title: APP_NAME,
   description:
     "Ask questions about any repository in plain language with your own Cursor API key.",
   openGraph: {
-    title: "AskCursor",
+    title: APP_NAME,
     description:
       "Ask questions about any repository in plain language with your own Cursor API key.",
-    url: "https://askcursor.app",
-    siteName: "AskCursor"
+    url: APP_URL,
+    siteName: APP_NAME
   },
   icons: {
     icon: "/favicon.svg",
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "AskCursor",
+    title: APP_NAME,
     statusBarStyle: "default"
   },
   formatDetection: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { APP_NAME } from "@/lib/defaults";
 
 export default function ErrorPage({
   error,
@@ -10,7 +11,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("AskCursor crashed.", error);
+    console.error(`${APP_NAME} crashed.`, error);
   }, [error]);
 
   return (

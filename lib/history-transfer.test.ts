@@ -53,7 +53,7 @@ describe("buildHistoryExport", () => {
     const exported = buildHistoryExport([secret], new Date("2026-02-03T04:05:06Z"));
     const text = JSON.stringify(exported);
 
-    expect(exported.format).toBe("askcursor-history");
+    expect(exported.format).toBe("askgrokbuild-history");
     expect(exported.exportedAt).toBe("2026-02-03T04:05:06.000Z");
     expect(text).not.toContain("agent-1");
     expect(text).not.toContain("signed.token");
@@ -65,14 +65,14 @@ describe("buildHistoryExport", () => {
 
   it("names the file by date", () => {
     expect(historyExportFilename(new Date("2026-02-03T04:05:06Z"))).toBe(
-      "askcursor-chats-2026-02-03.json"
+      "askgrokbuild-chats-2026-02-03.json"
     );
   });
 });
 
 describe("parseHistoryImport", () => {
   const exported = (conversations: unknown[]) =>
-    JSON.stringify({ format: "askcursor-history", version: 1, conversations });
+    JSON.stringify({ format: "askgrokbuild-history", version: 1, conversations });
 
   it("round-trips an export", () => {
     const result = parseHistoryImport(
@@ -81,6 +81,19 @@ describe("parseHistoryImport", () => {
 
     expect(result).toMatchObject({ ok: true, skipped: 0 });
     if (result.ok) expect(result.conversations.map((c) => c.id)).toEqual(["c1", "c2"]);
+  });
+
+  it("still imports exports written under the previous product name", () => {
+    const result = parseHistoryImport(
+      JSON.stringify({
+        format: "askcursor-history",
+        version: 1,
+        conversations: [conversation("legacy")]
+      })
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.conversations.map((c) => c.id)).toEqual(["legacy"]);
   });
 
   it("does not trust an agent link or token carried in the file", () => {
@@ -122,10 +135,10 @@ describe("parseHistoryImport", () => {
 
   it.each([
     ["not json", "That file is not valid JSON."],
-    ['{"hello":1}', "That file does not look like an AskCursor chat export."],
-    ['{"format":"something-else","conversations":[]}', "That file does not look like an AskCursor chat export."],
-    ['{"format":"askcursor-history","conversations":[]}', "That file has no chats."],
-    ['{"format":"askcursor-history","conversations":[{"id":1}]}', "No valid chats were found in that file."]
+    ['{"hello":1}', "That file does not look like an AskGrokBuild chat export."],
+    ['{"format":"something-else","conversations":[]}', "That file does not look like an AskGrokBuild chat export."],
+    ['{"format":"askgrokbuild-history","conversations":[]}', "That file has no chats."],
+    ['{"format":"askgrokbuild-history","conversations":[{"id":1}]}', "No valid chats were found in that file."]
   ])("rejects %s", (text, error) => {
     expect(parseHistoryImport(text)).toEqual({ ok: false, error });
   });

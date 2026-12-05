@@ -1,7 +1,9 @@
 import type { Conversation, Message } from "@/lib/chat-types";
 import { isConversation, normalizeConversation } from "@/lib/chat-conversation";
 
-export const HISTORY_EXPORT_FORMAT = "askcursor-history";
+export const HISTORY_EXPORT_FORMAT = "askgrokbuild-history";
+/** Chat exports written before the product rename. Still accepted on import. */
+const LEGACY_HISTORY_EXPORT_FORMAT = "askcursor-history";
 export const HISTORY_EXPORT_VERSION = 1;
 export const MAX_IMPORT_BYTES = 40 * 1024 * 1024;
 export const MAX_IMPORT_CONVERSATIONS = 1_000;
@@ -69,7 +71,7 @@ export function buildHistoryExport(
 }
 
 export function historyExportFilename(now = new Date()) {
-  return `askcursor-chats-${now.toISOString().slice(0, 10)}.json`;
+  return `askgrokbuild-chats-${now.toISOString().slice(0, 10)}.json`;
 }
 
 export type ParsedHistoryImport =
@@ -98,15 +100,19 @@ export function parseHistoryImport(
       : undefined;
 
   if (!Array.isArray(list)) {
-    return { ok: false, error: "That file does not look like an AskCursor chat export." };
+    return { ok: false, error: "That file does not look like an AskGrokBuild chat export." };
   }
 
+  const format = !Array.isArray(parsed)
+    ? (parsed as { format?: unknown }).format
+    : undefined;
+
   if (
-    !Array.isArray(parsed) &&
-    (parsed as { format?: unknown }).format !== undefined &&
-    (parsed as { format?: unknown }).format !== HISTORY_EXPORT_FORMAT
+    format !== undefined &&
+    format !== HISTORY_EXPORT_FORMAT &&
+    format !== LEGACY_HISTORY_EXPORT_FORMAT
   ) {
-    return { ok: false, error: "That file does not look like an AskCursor chat export." };
+    return { ok: false, error: "That file does not look like an AskGrokBuild chat export." };
   }
 
   if (list.length > MAX_IMPORT_CONVERSATIONS) {

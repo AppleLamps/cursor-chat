@@ -1,4 +1,6 @@
-export const APP_NAME = "AskCursor";
+export const APP_NAME = "AskGrokBuild";
+
+export const APP_URL = "https://www.askgrokbuild.com/";
 
 export type AgentMode = "qa" | "plan" | "implement";
 

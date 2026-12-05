@@ -157,7 +157,7 @@ describe("chat route validation and rate limiting", () => {
       mode: "agent", agentId: expect.stringMatching(/^bc-/),
       cloud: { repos: [{ url: "https://github.com/acme/app", startingRef: branch }],
         autoCreatePR: true, workOnCurrentBranch: false, skipReviewerRequest: true,
-        metadata: { app: "askcursor" } }
+        metadata: { app: "askgrokbuild" } }
     }));
   });
 
