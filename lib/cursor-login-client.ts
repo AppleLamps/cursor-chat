@@ -26,7 +26,7 @@ export async function startCursorLogin({
   }
 
   if (!response.ok || !response.body) {
-    let message = "Cursor sign-in is unavailable right now.";
+    let message = "Grok Build sign-in is unavailable right now.";
     try {
       const body = (await response.json()) as { error?: string };
       if (body.error) message = body.error;
@@ -63,7 +63,7 @@ export async function startCursorLogin({
           };
         } else if (name === "error") {
           throw new CursorLoginError(
-            typeof data.message === "string" ? data.message : "Cursor sign-in failed."
+            typeof data.message === "string" ? data.message : "Grok Build sign-in failed."
           );
         }
       }
@@ -76,5 +76,5 @@ export async function startCursorLogin({
     await reader.cancel().catch(() => undefined);
   }
 
-  throw new CursorLoginError("Cursor sign-in ended before it finished. Try again.");
+  throw new CursorLoginError("Grok Build sign-in ended before it finished. Try again.");
 }

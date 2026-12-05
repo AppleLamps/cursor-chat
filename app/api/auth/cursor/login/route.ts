@@ -112,7 +112,7 @@ export async function POST(request: Request) {
           signal: abort.signal,
           onLoginUrl: (url) => {
             if (!isSafeLoginUrl(url, process.env.NODE_ENV === "production")) {
-              send("error", { message: "Cursor returned an unexpected sign-in link." });
+              send("error", { message: "Grok Build returned an unexpected sign-in link." });
               abort.abort();
               finish();
               return;
@@ -131,10 +131,10 @@ export async function POST(request: Request) {
           if (request.signal.aborted) return;
           send("error", {
             message: timedOut
-              ? "Cursor sign-in timed out. Start again, or paste a key instead."
+              ? "Grok Build sign-in timed out. Start again, or paste a key instead."
               : error instanceof Error && error.message
                 ? error.message
-                : "Cursor sign-in failed."
+                : "Grok Build sign-in failed."
           });
         })
         .finally(finish);

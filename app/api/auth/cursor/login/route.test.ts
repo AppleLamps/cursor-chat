@@ -89,7 +89,7 @@ describe("Cursor login route", () => {
 
     expect(body[0]).toEqual({
       event: "error",
-      data: { message: "Cursor returned an unexpected sign-in link." }
+      data: { message: "Grok Build returned an unexpected sign-in link." }
     });
     expect(body.some((entry) => entry.event === "url")).toBe(false);
   });
@@ -137,7 +137,7 @@ describe("Cursor login route", () => {
         {
           event: "error",
           data: {
-            message: "Cursor sign-in timed out. Start again, or paste a key instead."
+            message: "Grok Build sign-in timed out. Start again, or paste a key instead."
           }
         }
       ]);
