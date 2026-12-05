@@ -1,9 +1,9 @@
-# AskCursor
+# AskGrokBuild
 
 Ask questions, plan changes, and run scoped implementation tasks against your
 GitHub repositories with Cursor cloud agents.
 
-[AskCursor](https://askcursor.app) is a self-hostable Next.js application built
+[AskGrokBuild](https://www.askgrokbuild.com/) is a self-hostable Next.js application built
 around a bring-your-own-key model. Users connect a Cursor API key, select one of
 their linked repositories, and work in one of three purpose-built modes:
 read-only Q&A, implementation planning, or guarded code changes with automatic
@@ -57,7 +57,7 @@ only to the branch-listing endpoint and is not forwarded to Cursor.
 
 The first screen offers **Connect Cursor**, which uses the SDK's browser sign-in
 (`Cursor.auth.login()`): the user approves in a Cursor page and the app receives
-a named `AskCursor` API key that expires after 90 days. Nothing needs to be
+a named `AskGrokBuild` API key that expires after 90 days. Nothing needs to be
 configured, and the key is not stored on the server (`store: null`, so the SDK
 does not write it to the server's credential file). Pasting a key still works.
 
@@ -289,7 +289,7 @@ production request controls.
 
 ## Security
 
-AskCursor handles user-supplied credentials and can launch write-capable cloud
+AskGrokBuild handles user-supplied credentials and can launch write-capable cloud
 agents. Review [SECURITY.md](SECURITY.md) before deploying it.
 
 Key operational considerations:
@@ -316,7 +316,7 @@ branch requests per minute. Chat concurrency is also capped deployment-wide.
 
 ## Deployment
 
-AskCursor can be deployed as a standard Next.js application, including on
+AskGrokBuild can be deployed as a standard Next.js application, including on
 [Vercel](https://vercel.com/):
 
 1. Fork or push this repository to GitHub.

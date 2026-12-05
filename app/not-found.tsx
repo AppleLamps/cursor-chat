@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { APP_NAME } from "@/lib/defaults";
 
 export default function NotFound() {
   return (
@@ -14,7 +15,7 @@ export default function NotFound() {
           href="/"
           className="mt-6 inline-flex rounded-full bg-[#0d0d0d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#303030] focus:outline-none focus-visible:ring-4 focus-visible:ring-black/20"
         >
-          Back to AskCursor
+          Back to {APP_NAME}
         </Link>
       </div>
     </main>

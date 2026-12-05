@@ -337,7 +337,7 @@ async function createCloudAgent(
     idempotencyKey: `${initialAgentId}:agent`,
     cloud: {
       ...cloudBase,
-      metadata: { app: "askcursor" },
+      metadata: { app: "askgrokbuild" },
       workOnCurrentBranch: false,
       autoCreatePR: isImplementMode(agentMode),
       skipReviewerRequest: true

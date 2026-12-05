@@ -358,7 +358,7 @@ function GitHubTokenField({
         <li>
           Open{" "}
           <a
-            href="https://github.com/settings/tokens/new?scopes=repo&description=AskCursor"
+            href={`https://github.com/settings/tokens/new?scopes=repo&description=${encodeURIComponent(APP_NAME)}`}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-[#444] underline underline-offset-2 hover:text-[#111]"
